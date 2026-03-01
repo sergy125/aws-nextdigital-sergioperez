@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taylor Swift | The Eras Tour Virtual Experience</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #ffafcc; /* Default Lover Era */
+            --bg-dark: #0a0a0a;
+            --accent-glow: rgba(255, 175, 204, 0.4);
+            --transition-speed: 0.8s;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            transition: background var(--transition-speed) ease;
+        }
+
+        /* --- BACKGROUND & LIGHTS --- */
+        #light-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .gradient-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, transparent 0%, var(--bg-dark) 80%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* --- LAYOUT --- */
+        .app-container {
+            position: relative;
+            z-index: 10;
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* --- STAGE AREA --- */
+        .stage-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .era-title {
+            font-family: 'Cinzel', serif;
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px var(--primary-color);
+            transition: all var(--transition-speed);
+        }
+
+        .main-screen {
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 16/9;
+            background: #000;
+            border: 4px solid #222;
+            border-radius: 8px;
+            box-shadow: 0 0 50px var(--accent-glow);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visualizer-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            height: 50px;
+        }
+
+        .bar {
+            width: 8px;
+            background: var(--primary-color);
+            animation: fluctuate 0.5s infinite ease-in-out alternate;
+        }
+
+        @keyframes fluctuate {
+            from { height: 10px; }
+            to { height: 100%; }
+        }
+
+        /* --- SETLIST --- */
+        .side-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow-y: auto;
+        }
+
+        .setlist-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            border-left: 0px solid var(--primary-color);
+        }
+
+        .setlist-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(10px);
+        }
+
+        .setlist-item.active {
+            background: rgba(255, 255, 255, 0.15);
+            border-left: 5px solid var(--primary-color);
+        }
+
+        /* --- CROWD SIMULATOR --- */
+        .crowd-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            z-index: 15;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            opacity: 0.6;
+        }
+
+        .crowd-svg { width: 100%; height: auto; fill: #000; }
+
+        /* --- INTERACTION BUTTONS --- */
+        .action-buttons {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+            background: var(--primary-color);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:hover { transform: translateY(-5px) scale(1.05); filter: brightness(1.2); }
+
+        /* --- MODAL --- */
+        #bracelet-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: #1a1a1a;
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid var(--primary-color);
+            z-index: 1000;
+            text-align: center;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #bracelet-modal.active { transform: translate(-50%, -50%) scale(1); }
+
+        .overlay-dim {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 999; display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .app-container { grid-template-columns: 1fr; overflow-y: auto; }
+            .side-panel { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="light-canvas"></canvas>
+    <div class="gradient-overlay"></div>
+
+    <div class="app-container">
+        <aside class="side-panel">
+            <h2 style="margin-bottom: 20px; font-family: 'Cinzel';">The Setlist</h2>
+            <div id="setlist-container"></div>
+        </aside>
+
+        <main class="stage-section">
+            <h1 class="era-title" id="era-display">LOVER ERA</h1>
+            <div class="main-screen">
+                <div class="visualizer-bars" id="visualizer">
+                    </div>
+                <p id="song-display" style="margin-top: 20px; font-weight: 300; letter-spacing: 2px;">Cruel Summer</p>
+            </div>
+        </main>
+
+        <aside class="side-panel">
+            <h2 style="margin-bottom: 20px; font-family: 'Cinzel';">Venue Info</h2>
+            <p><strong>Location:</strong> SoFi Stadium (Virtual)</p>
+            <p style="margin-top: 10px; opacity: 0.7; font-size: 0.9rem;">Mueve el mouse para controlar los focos del estadio. Cambia de era para vivir la experiencia completa.</p>
+        </aside>
+    </div>
+
+    <div class="crowd-container">
+        <svg class="crowd-svg" viewBox="0 0 1000 100" preserveAspectRatio="none">
+            <path d="M0,100 C100,20 200,80 300,40 C400,90 500,20 600,70 C700,30 800,80 900,40 C1000,90 1000,100 0,100 Z" />
+        </svg>
+    </div>
+
+    <div class="action-buttons">
+        <button class="btn" onclick="shout()">Gritar!</button>
+        <button class="btn" onclick="showBracelet()">Friendship Bracelet</button>
+    </div>
+
+    <div class="overlay-dim" id="overlay"></div>
+    <div id="bracelet-modal">
+        <h2 id="bracelet-text">"Make the friendship bracelets..."</h2>
+        <button class="btn" style="margin-top: 20px;" onclick="closeModal()">Cerrar</button>
+    </div>
+
+    <script>
+        const eras = [
+            { name: "Lover", song: "Cruel Summer", color: "#ffafcc", accent: "rgba(255, 175, 204, 0.4)" },
+            { name: "Fearless", song: "Love Story", color: "#FFD700", accent: "rgba(255, 215, 0, 0.4)" },
+            { name: "Red", song: "All Too Well (10 Min)", color: "#8B0000", accent: "rgba(139, 0, 0, 0.4)" },
+            { name: "Reputation", song: "Don't Blame Me", color: "#444444", accent: "rgba(68, 68, 68, 0.4)" },
+            { name: "1989", song: "Style", color: "#ADD8E6", accent: "rgba(173, 216, 230, 0.4)" },
+            { name: "Midnights", song: "Anti-Hero", color: "#191970", accent: "rgba(25, 25, 112, 0.4)" }
+        ];
+
+        const quotes = [
+            "You look like a 1989 Taylor's Version girlie!",
+            "I remember it ALL TOO WELL.",
+            "Long live all the magic we made.",
+            "Best believe I'm still bejeweled!",
+            "Karma is a cat purring in my lap."
+        ];
+
+        // Init Scene
+        const canvas = document.getElementById('light-canvas');
+        const ctx = canvas.getContext('2d');
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+        function init() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            renderSetlist();
+            createVisualizer();
+        }
+
+        function renderSetlist() {
+            const container = document.getElementById('setlist-container');
+            eras.forEach((era, index) => {
+                const div = document.createElement('div');
+                div.className = `setlist-item ${index === 0 ? 'active' : ''}`;
+                div.innerHTML = `<strong>${era.name}</strong><br><small>${era.song}</small>`;
+                div.onclick = () => changeEra(index);
+                container.appendChild(div);
+            });
+        }
+
+        function createVisualizer() {
+            const visualizer = document.getElementById('visualizer');
+            for (let i = 0; i < 30; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.animationDelay = `${Math.random() * 0.5}s`;
+                visualizer.appendChild(bar);
+            }
+        }
+
+        function changeEra(index) {
+            const era = eras[index];
+            document.documentElement.style.setProperty('--primary-color', era.color);
+            document.documentElement.style.setProperty('--accent-glow', era.accent);
+            document.getElementById('era-display').innerText = `${era.name.toUpperCase()} ERA`;
+            document.getElementById('song-display').innerText = era.song;
+
+            // Update Active UI
+            document.querySelectorAll('.setlist-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+
+            // Trigger Particles
+            createConfetti();
+        }
+
+        // --- MOUSE LIGHTS ---
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        function drawLights() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const color = getComputedStyle(document.documentElement).getPropertyValue('--primary-color');
+            
+            // Spotlights
+            ctx.beginPath();
+            const grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 400);
+            grad.addColorStop(0, color.replace(')', ', 0.3)').replace('rgb', 'rgba'));
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.arc(mouse.x, mouse.y, 400, 0, Math.PI * 2);
+            ctx.fill();
+
+            requestAnimationFrame(drawLights);
+        }
+
+        // --- INTERACTIONS ---
+        function shout() {
+            const screen = document.querySelector('.main-screen');
+            screen.style.transform = 'scale(1.05)';
+            setTimeout(() => screen.style.transform = 'scale(1)', 100);
+            
+            // Flash effect
+            const flash = document.createElement('div');
+            flash.style.position = 'fixed';
+            flash.style.top = 0; flash.style.left = 0; flash.style.width = '100%'; flash.style.height = '100%';
+            flash.style.background = 'white'; flash.style.zIndex = '1000'; flash.style.opacity = '0.3';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 50);
+        }
+
+        function showBracelet() {
+            const modal = document.getElementById('bracelet-modal');
+            const overlay = document.getElementById('overlay');
+            document.getElementById('bracelet-text').innerText = quotes[Math.floor(Math.random() * quotes.length)];
+            modal.classList.add('active');
+            overlay.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('bracelet-modal').classList.remove('active');
+            document.getElementById('overlay').style.display = 'none';
+        }
+
+        // Confetti Simple
+        function createConfetti() {
+            for(let i=0; i<50; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.background = getComputedStyle(document.documentElement).getPropertyValue('--primary-color');
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.zIndex = '1001';
+                conf.style.borderRadius = '50%';
+                document.body.appendChild(conf);
+
+                const anim = conf.animate([
+                    { transform: 'translateY(0) rotate(0)', opacity: 1 },
+                    { transform: `translateY(100vh) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+                ], { duration: 2000 + Math.random() * 3000 });
+
+                anim.onfinish = () => conf.remove();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        init();
+        drawLights();
+    </script>
+</body>
+</html>
